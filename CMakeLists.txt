@@ -11,7 +11,10 @@ set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_C_COMPILER "${VITASDK}/bin/arm-vita-eabi-gcc")
 set(CMAKE_CXX_COMPILER "${VITASDK}/bin/arm-vita-eabi-g++")
 
-# Подключаем модуль vita.cmake для сборки vpk
+# Добавляем путь к библиотекам Виты
+link_directories("${VITASDK}/arm-vita-eabi/lib")
+link_directories("${VITASDK}/vita/lib")
+
 include("${VITASDK}/share/vita.cmake" REQUIRED)
 
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O3 -fno-builtin")
