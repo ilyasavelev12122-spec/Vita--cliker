@@ -25,10 +25,8 @@ void drawRect(int x, int y, int w, int h, unsigned int color) {
     }
 }
 
-// Очень простой "шрифт" для вывода цифр (счетчик)
+// Очень простой "шрифт" для вывода цифр
 void drawScore(int score, int x, int y) {
-    // Для простоты выводим счетчик в виде полоски прогресса или блоков
-    // (В реальной игре здесь был бы шрифт, но мы пока без него)
     for (int i = 0; i < score % 50; i++) {
         drawRect(x + i * 10, y, 8, 20, 0xFFFFFFFF);
     }
@@ -38,7 +36,16 @@ int main() {
     sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG);
     SceCtrlData pad;
     int score = 0;
-    int buttonReleased = 1; // Защита от зажатия кнопки
+    int buttonReleased = 1;
+    
+    // Структура для вывода на экран
+    SceDisplayFrameBuf framebuf;
+    framebuf.size = sizeof(SceDisplayFrameBuf);
+    framebuf.base = frameBuffer;
+    framebuf.pitch = BUF_WIDTH;
+    framebuf.pixelformat = SCE_DISPLAY_PIXELFORMAT_A8B8G8R8;
+    framebuf.width = SCREEN_W;
+    framebuf.height = SCREEN_H;
 
     while (1) {
         sceCtrlPeekBufferPositive(0, &pad, 1);
@@ -55,27 +62,25 @@ int main() {
             buttonReleased = 1;
         }
 
-        // Отрисовка кнопки (большой зеленый квадрат в центре)
+        // Отрисовка кнопки
         int btnX = SCREEN_W / 2 - 100;
         int btnY = SCREEN_H / 2 - 100;
         
-        // Свечение кнопки при нажатии
         if (!buttonReleased) {
-            drawRect(btnX - 10, btnY - 10, 220, 220, 0x8800FF00);
+            drawRect(btnX - 10, btnY - 10, 220, 220, 0x8800FF00); // Свечение
         }
         
-        // Сама кнопка
         drawRect(btnX, btnY, 200, 200, 0xFF000000); // Контур
         drawRect(btnX + 4, btnY + 4, 192, 192, 0xFF00FF00); // Тело
 
-        // Текст "Нажми X" (просто белые полоски для имитации текста)
+        // Текст "Нажми X"
         for (int i = 0; i < 5; i++) drawRect(btnX + 20 + i*30, btnY + 80, 20, 40, 0xFFFFFFFF);
         
-        // Отрисовка счета в углу
+        // Отрисовка счета
         drawScore(score, 50, 50);
 
-        // Вывод на экран
-        sceDisplaySetFrameBuf(frameBuffer, BUF_WIDTH, SCE_DISPLAY_PIXELFORMAT_A8B8G8R8, SCE_DISPLAY_SETBUF_NEXTFRAME);
+        // Вывод на экран (ИСПРАВЛЕНО ДЛЯ ВИТЫ)
+        sceDisplaySetFrameBuf(&framebuf, SCE_DISPLAY_SETBUF_NEXTFRAME);
         sceDisplayWaitVblankStart();
     }
     return 0;
