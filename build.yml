@@ -1,0 +1,20 @@
+name: Build Vita VPK
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: vitasdk/vitasdk:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          export VITASDK=/usr/local/vitasdk
+          export PATH=$VITASDK/bin:$PATH
+          mkdir build && cd build
+          cmake ..
+          make
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vita-Clicker
+          path: build/vita-clicker.vpk
