@@ -1,4 +1,4 @@
-name: Build Vita VPK
+name: Build PS Vita VPK
 on: [push, workflow_dispatch]
 
 jobs:
@@ -7,14 +7,36 @@ jobs:
     container: vitasdk/vitasdk:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build
+      - name: Compile and Pack
         run: |
           export VITASDK=/usr/local/vitasdk
           export PATH=$VITASDK/bin:$PATH
-          mkdir build && cd build
-          cmake ..
-          make
+          
+          # Компилируем и линкуем (ищем все библиотеки Sce в системе автоматически)
+          LIBS=$(find $VITASDK -name "libSce*.a" | tr '\n' ' ')
+          arm-vita-eabi-gcc -Wall -O3 -I$VITASDK/arm-vita-eabi/include -o vita-clicker.elf main.c -L$VITASDK/arm-vita-eabi/lib $LIBS -Wl,--unresolved-symbols=ignore-all
+          
+          # Создаем конфигурацию
+          cat <<EOF > param.sfo
+          VITA_TITLE=Vita Clicker
+          VITA_TITLEID=VITACLICKER
+          VITA_CATEGORY=gd
+          VITA_VERSION=01.00
+          VITA_APP_VER=01.00
+          EOF
+          
+          # Упаковываем
+          /usr/local/vitasdk/bin/vita-make-fself vita-clicker.elf eboot.bin
+          
+          # Ищем упаковщик vpk
+          VPK_TOOL=$(find $VITASDK -name "*vpk*" -type f | head -n 1)
+          if [ -z "$VPK_TOOL" ]; then
+            $VITASDK/bin/vita-pack-vpk -s param.sfo -b eboot.bin vita-clicker.vpk
+          else
+            $VPK_TOOL -s param.sfo -b eboot.bin vita-clicker.vpk
+          fi
+          
       - uses: actions/upload-artifact@v4
         with:
           name: Vita-Clicker
-          path: build/vita-clicker.vpk
+          path: vita-clicker.vpk
